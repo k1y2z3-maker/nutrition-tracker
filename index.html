@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.0.2 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.1 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -131,9 +131,8 @@
       background: var(--bg-canvas);
     }
     .glass-header {
-      position: sticky;
-      top: var(--safe-top);
-      z-index: 50;
+      position: relative;
+      z-index: 1;
       background-color: var(--bg-canvas);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -1566,6 +1565,55 @@
     }
     #saveAsPresetStateTag { flex-shrink: 0; }
     .save-shortcut-btn.saved { border-color: var(--accent-pro); color: var(--accent-pro-ink); }
+    /* V10.1: restrained semantic color accents and crisp navigation */
+    :root {
+      --trend-ink: #7053b5;
+      --trend-soft: rgba(112,83,181,.075);
+      --trend-edge: rgba(112,83,181,.20);
+      --cal-edge: rgba(37,99,235,.18);
+      --pro-edge: rgba(5,150,105,.20);
+    }
+    [data-theme="dark"] {
+      --trend-ink: #b7a4f0;
+      --trend-soft: rgba(155,130,220,.09);
+      --trend-edge: rgba(155,130,220,.22);
+      --cal-edge: rgba(59,130,246,.23);
+      --pro-edge: rgba(52,211,153,.21);
+    }
+    .glass-header, .glass-header * {
+      -webkit-font-smoothing: auto;
+      filter: none;
+      -webkit-filter: none;
+    }
+    .glass-header button, .glass-header button:active {
+      transform: none;
+      transition: background-color .15s ease, color .15s ease;
+      box-shadow: none;
+    }
+    .glass-header .date-stepper-group { box-shadow: none; }
+    #openCalBtn { color: var(--accent-cal); background-color: var(--accent-cal-soft); border-color: var(--cal-edge); }
+    #openSettingsBtn { color: var(--ink-primary); background-color: var(--bg-card); border-color: var(--hairline-strong); }
+    .hero-cal-card {
+      background-image: linear-gradient(125deg,var(--accent-cal-soft),transparent 65%);
+      border-color: var(--cal-edge);
+    }
+    .protein-focus-card {
+      background-image: linear-gradient(145deg,var(--accent-pro-soft),transparent 72%);
+      border-color: var(--pro-edge);
+    }
+    .sparkline-card {
+      background-image: linear-gradient(145deg,var(--trend-soft),transparent 75%);
+      border-color: var(--trend-edge);
+    }
+    .protein-focus-card .bento-sub-title { color: var(--accent-pro-ink); }
+    .sparkline-card .bento-sub-title, .spark-avg-label { color: var(--trend-ink); }
+    .hero-ratio-line #heroConsumedNum { color: var(--accent-cal); }
+    .protein-focus-card .pro-grams-val { color: var(--accent-pro-ink); }
+    .stats-grid .stats-tile:nth-child(odd) { background-image: linear-gradient(135deg,var(--accent-cal-soft),transparent 85%); }
+    .stats-grid .stats-tile:nth-child(even) { background-image: linear-gradient(135deg,var(--accent-pro-soft),transparent 85%); }
+    .stats-grid .stats-tile:nth-child(1) .stats-value { color: var(--accent-cal); }
+    .stats-grid .stats-tile:nth-child(2) .stats-value { color: var(--accent-pro-ink); }
+    .quick-cat-tag { color: var(--trend-ink); background-color: var(--trend-soft); }
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1929,7 +1977,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.0.2</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.1</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
