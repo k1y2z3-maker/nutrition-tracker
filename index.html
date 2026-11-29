@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.2.1 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.3 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1638,6 +1638,12 @@
     #managePresetList .preset-item-row {flex-wrap:wrap;}
     .nav-accent-spacer { height: 16px; }
     .nav-accent-spacer::before { content: none; }
+    .editable-meal {cursor:pointer;min-width:0;}
+    .edit-meal-hint {font-size:.72rem;color:var(--ink-tertiary);}
+    .portion-tag {font-size:.72rem;color:var(--accent-cal);white-space:nowrap;}
+    .portion-choices {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}
+    .portion-choices button {padding:8px 2px;min-height:44px;font-size:.8rem;}
+    .portion-choices button.active {background:var(--accent-cal-soft);color:var(--accent-cal);border:1px solid var(--accent-cal);}
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1792,6 +1798,20 @@
   </button>
 
   <!-- 手動新增餐點 Bottom Sheet Modal -->
+  <div id="editMealSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="editMealHeading">
+    <div class="bottom-sheet-card">
+      <div class="sheet-handle"></div><div class="sheet-top-bar"><h2 id="editMealHeading" class="sheet-heading">編輯餐點</h2><button type="button" id="editMealClose" class="sheet-dismiss-btn" aria-label="關閉">✕</button></div>
+      <form id="editMealForm" class="setting-block">
+        <div class="input-stack"><label for="editMealName">餐點名稱</label><input id="editMealName" class="clean-input" required></div>
+        <div class="input-stack"><label for="editMealType">餐別</label><select id="editMealType" class="clean-input"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select></div>
+        <div class="input-stack"><label for="editMealPortion">份量倍率</label><div id="editMealChoices" class="portion-choices"></div><input id="editMealPortion" class="clean-input" type="number" inputmode="decimal" min="0.01" step="any" required></div>
+        <div id="editMealBase" class="stats-label"></div>
+        <div class="grid-2-cols"><div class="input-stack"><label for="editMealCal">熱量 kcal</label><input id="editMealCal" class="clean-input" type="number" min="0" step="any" required></div><div class="input-stack"><label for="editMealPro">蛋白質 g</label><input id="editMealPro" class="clean-input" type="number" min="0" step="any" required></div></div>
+        <div class="stats-note">可直接修改營養數值；修改後會重新換算一份的基準。僅影響這筆紀錄。</div>
+        <button class="primary-action-btn" type="submit">儲存修改</button>
+      </form>
+    </div>
+  </div>
   <div id="manualEntrySheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="manualSheetHeading">
     <div class="bottom-sheet-card">
       <div class="sheet-handle"></div>
@@ -2002,7 +2022,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.2.1</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.3</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2214,7 +2234,8 @@
             cal: Number(entry.cal ?? entry.kcal) || 0,
             pro: Number(entry.pro ?? entry.protein) || 0,
             meal: normalizeMealName(entry.meal),
-            time: entry.time || ''
+            time: entry.time || '',
+            ...portionFields(entry)
           }));
         } catch (e) {
           return [];
@@ -2293,7 +2314,13 @@
       // ======================================================================
       // 4. 飲食紀錄增刪與 Undo 復原邏輯
       // ======================================================================
-      function addLogEntry({ name, category, cal, pro, meal }) {
+      function portionFields(e) {
+        const p=Number(e.portion), a=Number(e.baseCal), b=Number(e.basePro);
+        return Number.isFinite(p)&&p>0&&Number.isFinite(a)&&a>=0&&Number.isFinite(b)&&b>=0&&e.baseCal!=null&&e.basePro!=null
+          ? {portion:p,baseCal:a,basePro:b}
+          : {portion:1,baseCal:Number(e.cal??e.kcal)||0,basePro:Number(e.pro??e.protein)||0};
+      }
+      function addLogEntry({ name, category, cal, pro, meal, portion, baseCal, basePro }) {
         const logs = getLogsForDate(selectedDate);
         const resolvedMeal = (!meal || meal === '自動') ? detectMealByTime() : normalizeMealName(meal);
         const newEntry = {
@@ -2303,7 +2330,8 @@
           cal: round1(Number(cal) || 0),
           pro: round1(Number(pro) || 0),
           meal: resolvedMeal,
-          time: getCurrentHHMM()
+          time: getCurrentHHMM(),
+          ...portionFields({cal,pro,portion,baseCal,basePro})
         };
         logs.unshift(newEntry);
         saveLogsForDate(selectedDate, logs);
@@ -2697,6 +2725,33 @@
         showToast(copies.length === 1 ? `已複製到今天：${copies[0].name}` : `已複製 ${copies.length} 筆餐點到今天`);
       }
 
+      function openMealEditor(entry) {
+        const date=selectedDate, id=entry.id, el=x=>document.getElementById(x);
+        const sheet=el('editMealSheet'), form=el('editMealForm'), p=el('editMealPortion'), cal=el('editMealCal'), pro=el('editMealPro');
+        let {baseCal,basePro,portion}=portionFields(entry);
+        el('editMealName').value=entry.name;el('editMealType').value=entry.meal;
+        p.value=portion;cal.value=entry.cal;pro.value=entry.pro;
+        const choices=el('editMealChoices');choices.replaceChildren();
+        function refresh(){
+          el('editMealBase').textContent='一份基準：'+fmtNum(round1(baseCal))+' kcal · '+fmtNum(round1(basePro))+'g P';
+          [...choices.children].forEach(b=>{b.classList.toggle('active',Number(b.dataset.portion)===Number(p.value));b.setAttribute('aria-pressed',String(Number(b.dataset.portion)===Number(p.value)));});
+        }
+        function scale(){const v=Number(p.value);if(!Number.isFinite(v)||v<=0)return;cal.value=round1(baseCal*v);pro.value=round1(basePro*v);refresh();}
+        [0.5,0.8,1,1.5,2].forEach(v=>{const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.dataset.portion=v;b.textContent=v+'倍';b.onclick=()=>{p.value=v;scale();};choices.appendChild(b);});
+        p.oninput=scale;
+        cal.oninput=()=>{if(cal.value!==''&&Number(p.value)>0&&Number(cal.value)>=0){baseCal=Number(cal.value)/Number(p.value);refresh();}};
+        pro.oninput=()=>{if(pro.value!==''&&Number(p.value)>0&&Number(pro.value)>=0){basePro=Number(pro.value)/Number(p.value);refresh();}};
+        const close=()=>sheet.classList.remove('open');
+        el('editMealClose').onclick=close;sheet.onclick=e=>{if(e.target===sheet)close();};
+        form.onsubmit=e=>{e.preventDefault();const name=el('editMealName').value.trim(),v=Number(p.value),a=Number(cal.value),b=Number(pro.value);
+          if(!name||!Number.isFinite(v)||v<=0||!Number.isFinite(a)||a<0||!Number.isFinite(b)||b<0)return;
+          const logs=getLogsForDate(date),idx=logs.findIndex(x=>x.id===id);if(idx<0){showToast('找不到原紀錄');close();return;}
+          logs[idx]={...logs[idx],name,meal:el('editMealType').value,cal:round1(a),pro:round1(b),portion:v,baseCal,basePro};
+          try{localStorage.setItem(STORAGE_KEYS.LOG_PREFIX+date,JSON.stringify(logs));}catch(e){showToast('儲存失敗');return;}
+          close();renderApp();showToast('已更新餐點');
+        };
+        refresh();sheet.classList.add('open');sheet.querySelector('.bottom-sheet-card').scrollTop=0;
+      }
       function renderTimelineSection() {
         const isHistory = selectedDate < getTodayStr();
         const logs = getLogsForDate(selectedDate);
@@ -2756,8 +2811,8 @@
             const row = document.createElement('div');
             row.className = 'timeline-row';
             row.innerHTML = `
-              <div class="timeline-row-main">
-                <div class="timeline-item-name">${escapeHtml(entry.name)}</div>
+              <div class="timeline-row-main editable-meal" role="button" tabindex="0" aria-label="編輯餐點">
+                <div class="timeline-item-name">${escapeHtml(entry.name)}${entry.portion!==1?` <span class="portion-tag">×${entry.portion}</span>`:""} <span class="edit-meal-hint" aria-hidden="true">✎</span></div>
                 <div class="timeline-item-meta tabular">
                   <span>${escapeHtml(entry.time)}</span>
                   <span>·</span>
@@ -2775,6 +2830,9 @@
               </div>
             `;
 
+            const editTarget=row.querySelector('.editable-meal');
+            editTarget.onclick=()=>openMealEditor(entry);
+            editTarget.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMealEditor(entry);}};
             row.querySelector('.save-shortcut-btn').addEventListener('click', () => {
               if (isEntryAlreadyInPresets(entry)) {
                 showToast(`「${entry.name}」已在常用快捷清單中`);
@@ -2790,6 +2848,7 @@
                 category: entry.category,
                 cal: entry.cal,
                 pro: entry.pro,
+                ...portionFields(entry),
                 meal: mealKey
               });
               showToast(`已再記一筆：${entry.name}`);
