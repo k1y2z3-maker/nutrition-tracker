@@ -7,11 +7,11 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.1.1 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.1.2 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -127,7 +127,7 @@
        3. 頂部毛玻璃導航列 (Sticky Glass Header + Safe Area Top)
        ========================================================================== */
     .status-safe-spacer {
-      height: 0;
+      height: var(--safe-top);
       background: var(--bg-canvas);
     }
     .glass-header {
@@ -137,7 +137,7 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       border-bottom: 1px solid var(--hairline);
-      padding: 14px 16px 10px;
+      padding: 18px 16px 10px;
     }
 
     .header-inner {
@@ -1977,7 +1977,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.1.1</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.1.2</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
