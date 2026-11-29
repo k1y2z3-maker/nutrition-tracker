@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.1.3 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.2 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1630,6 +1630,12 @@
       background: linear-gradient(90deg,var(--accent-cal),var(--accent-pro));
       opacity: .45;
     }
+    #managePresetList {max-height:none;overflow:visible;}
+    .preset-edit-btn {width:auto;min-width:44px;min-height:36px;padding:5px 8px;font-size:.75rem;flex-shrink:0;}
+    .preset-inline-editor {padding:12px;background:var(--bg-subtle);border-radius:12px;display:grid;gap:8px;}
+    .preset-inline-editor[hidden] {display:none;}
+    .preset-inline-editor label {display:grid;gap:4px;font-size:.78rem;color:var(--ink-secondary);min-width:0;}
+    #managePresetList .preset-item-row {flex-wrap:wrap;}
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1979,7 +1985,7 @@
           <input type="text" id="newPresetProInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="蛋白質 g" />
         </div>
         <button type="button" id="addNewPresetBtn" class="secondary-btn">＋ 加入快捷菜單</button>
-        <div id="managePresetList" class="preset-scroll-box"></div>
+        <div class="grid-2-cols"><input id="managePresetSearch" class="clean-input" placeholder="搜尋餐點名稱" aria-label="搜尋餐點名稱"><select id="managePresetFilter" class="clean-input" aria-label="篩選分類"><option value="">全部分類</option></select></div><div id="managePresetCount" class="stats-label"></div><div id="managePresetList" class="preset-scroll-box"></div>
       </div>
 
       <!-- JSON 匯出與匯入備份 -->
@@ -1994,7 +2000,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.1.3</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.2</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2944,7 +2950,17 @@
       function renderManagePresets() {
         const box = document.getElementById('managePresetList');
         box.innerHTML = '';
-        presets.forEach(p => {
+        const filter=document.getElementById('managePresetFilter'), search=document.getElementById('managePresetSearch');
+        const selected=filter.value;
+        filter.replaceChildren(new Option('全部分類',''));
+        [...new Set([...BASE_CATEGORIES,...presets.map(p=>p.category)])].filter(x=>x&&x!=='全部'&&x!=='常用').forEach(x=>filter.add(new Option(x,x)));
+        filter.value=[...filter.options].some(o=>o.value===selected)?selected:'';
+        const visible=presets.filter(p=>(!filter.value||p.category===filter.value)&&p.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+        document.getElementById('managePresetCount').textContent='顯示 '+visible.length+' / '+presets.length+' 項快捷餐點';
+        search.oninput=renderManagePresets;
+        filter.onchange=renderManagePresets;
+        if(!visible.length) box.textContent='沒有符合的餐點';
+        visible.forEach(p => {
           const row = document.createElement('div');
           row.className = 'preset-item-row';
           row.innerHTML = `
@@ -2971,7 +2987,16 @@
             renderQuickLogModule();
             showToast(`已將「${p.name}」移至${p.category}`);
           });
-          row.querySelector('button').addEventListener('click', () => {
+          const edit=document.createElement('button');
+          edit.type='button'; edit.className='secondary-btn preset-edit-btn'; edit.textContent='編輯';
+          const editor=document.createElement('form'); editor.className='preset-inline-editor'; editor.hidden=true;
+          editor.innerHTML='<label>餐點名稱<input class="clean-input" name="foodName" required></label><div class="grid-2-cols"><label>熱量 kcal<input class="clean-input" name="cal" type="number" min="0" step="any" required></label><label>蛋白質 g<input class="clean-input" name="pro" type="number" min="0" step="any" required></label></div><div class="grid-2-cols"><button type="submit" class="primary-action-btn">儲存</button><button type="button" class="secondary-btn cancel-edit">取消</button></div>';
+          edit.onclick=()=>{editor.hidden=!editor.hidden;if(!editor.hidden){editor.elements.foodName.value=p.name;editor.elements.cal.value=p.cal;editor.elements.pro.value=p.pro;}};
+          editor.querySelector('.cancel-edit').onclick=()=>{editor.hidden=true;};
+          editor.onsubmit=e=>{e.preventDefault();const name=editor.elements.foodName.value.trim(),cal=Number(editor.elements.cal.value),pro=Number(editor.elements.pro.value);if(!name||!Number.isFinite(cal)||!Number.isFinite(pro)||cal<0||pro<0)return;Object.assign(p,{name,cal:round1(cal),pro:round1(pro)});savePresets();renderManagePresets();renderQuickLogModule();renderTimelineSection();showToast('已更新快捷餐點');};
+          const del=row.querySelector('button');
+          row.insertBefore(edit,del);
+          del.addEventListener('click', () => {
             presets = presets.filter(item => item.id !== p.id);
             savePresets();
             renderManagePresets();
@@ -2979,6 +3004,7 @@
             showToast(`已移除「${p.name}」`);
           });
           box.appendChild(row);
+          box.appendChild(editor);
         });
       }
 
