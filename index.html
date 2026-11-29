@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.3 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.3.1 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1644,6 +1644,13 @@
     .portion-choices {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}
     .portion-choices button {padding:8px 2px;min-height:44px;font-size:.8rem;}
     .portion-choices button.active {background:var(--accent-cal-soft);color:var(--accent-cal);border:1px solid var(--accent-cal);}
+    .module-title {font-size:1.2rem;flex-shrink:0;}
+    #mealSelectorStrip {min-width:0;}
+    .bento-food-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+    .quick-food-card {min-width:0;}
+    .quick-food-top {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;}
+    .quick-cat-tag {justify-self:end;}
+    .quick-food-name {min-width:0;overflow-wrap:anywhere;}
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -2022,7 +2029,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.3</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.3.1</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2651,15 +2658,13 @@
         }
 
         visibleItems.forEach(item => {
-          const isCustom = item.category === '自訂' || String(item.id || '').startsWith('custom_');
           const card = document.createElement('div');
           card.className = 'quick-food-card';
           card.setAttribute('role', 'button');
           card.setAttribute('tabindex', '0');
           card.style.cursor = 'pointer';
           card.innerHTML = `
-            ${isCustom ? `<button type="button" class="quick-card-del" aria-label="刪除自訂項目">×</button>` : ''}
-            <div class="quick-food-top" style="${isCustom ? 'padding-right: 22px;' : ''}">
+            <div class="quick-food-top">
               <span class="quick-food-name">${escapeHtml(item.name)}</span>
               <span class="quick-cat-tag">${escapeHtml(item.category)}</span>
             </div>
@@ -2669,17 +2674,6 @@
               <span class="pro-macro-highlight">${fmtNum(item.pro)}g P</span>
             </div>
           `;
-
-          if (isCustom) {
-            const delBtn = card.querySelector('.quick-card-del');
-            delBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              presets = presets.filter(p => p.id !== item.id);
-              savePresets();
-              renderQuickLogModule();
-              showToast(`已移除快捷項目「${item.name}」`);
-            });
-          }
 
           card.addEventListener('click', () => {
             // 累計常用點擊次數
