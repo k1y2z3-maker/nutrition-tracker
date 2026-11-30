@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.3.2 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.4 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1651,6 +1651,13 @@
     .quick-food-top {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;}
     .quick-cat-tag {justify-self:end;}
     .quick-food-name {min-width:0;overflow-wrap:anywhere;}
+    #openTrendBtn {cursor:pointer;touch-action:manipulation;}
+    .stats-tabs {grid-template-columns:repeat(6,minmax(0,1fr));}
+    .stats-tabs button {grid-column:span 2;min-width:0;padding:10px 4px;min-height:44px;}
+    .stats-tabs button:nth-last-child(-n+2) {grid-column:span 3;}
+    .stats-chart g[data-stats-date] {cursor:pointer;}
+    .stats-chart-detail {min-height:30px;font-size:.8rem;color:var(--ink-primary);padding:5px 0;}
+    .stats-chart-detail button {color:var(--accent-cal);padding:6px;font-weight:700;}
   </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1748,9 +1755,9 @@
         </div>
 
         <!-- 右側 40%: 近 7 日熱量趨勢微圖表 -->
-        <div class="bento-surface sparkline-card">
+        <div class="bento-surface sparkline-card" id="openTrendBtn" role="button" tabindex="0" aria-label="查看七日營養趨勢">
           <div class="bento-sub-header">
-            <span class="bento-sub-title">7日趨勢</span>
+            <span class="bento-sub-title">7日趨勢 <span aria-hidden="true">›</span></span>
             <span id="sparkAvgLabel" class="spark-avg-label tabular">均 0</span>
           </div>
           <div class="spark-canvas-wrap">
@@ -1908,7 +1915,7 @@
     <div class="bottom-sheet-card">
       <div class="sheet-handle"></div>
       <div class="sheet-top-bar"><h2 id="statsHeading" class="sheet-heading">營養統計</h2><button id="closeStatsBtn" type="button" class="sheet-dismiss-btn" aria-label="關閉統計">✕</button></div>
-      <div class="stats-tabs"><button type="button" id="statsWeek" class="secondary-btn">週統計</button><button type="button" id="statsMonth" class="secondary-btn">月統計</button></div>
+      <div class="stats-tabs"><button type="button" data-period="7" class="secondary-btn">7 日</button><button type="button" data-period="14" class="secondary-btn">14 日</button><button type="button" data-period="30" class="secondary-btn">30 日</button><button type="button" id="statsWeek" class="secondary-btn">週統計</button><button type="button" id="statsMonth" class="secondary-btn">月統計</button></div>
       <div class="cal-month-switcher"><button type="button" id="statsPrev" class="step-arrow-btn" aria-label="上一期">‹</button><span id="statsPeriod" class="cal-month-text"></span><button type="button" id="statsNext" class="step-arrow-btn" aria-label="下一期">›</button></div>
       <div id="statsContent"></div>
     </div>
@@ -2029,7 +2036,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.3.2</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.4</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2860,8 +2867,11 @@
       // ======================================================================
       // 7. 月曆總覽 Bottom Sheet 渲染
       // ======================================================================
-      let statsMode='week', statsAnchor='';
+      let statsMode='week', statsAnchor='', statsOrigin='calendar';
+      function rollingStats(){return ['7','14','30'].includes(statsMode);}
+      function openNutritionStats(origin){statsOrigin=origin;statsAnchor=origin==='home'?getTodayStr():(selectedDate>getTodayStr()?getTodayStr():selectedDate);statsMode=origin==='home'?'7':'week';document.getElementById('calendarSheet').classList.remove('open');renderStats();const sheet=document.getElementById('statsSheet');sheet.classList.add('open');sheet.querySelector('.bottom-sheet-card').scrollTop=0;}
       function statsBounds() {
+        if(rollingStats())return [addDays(statsAnchor,1-Number(statsMode)),statsAnchor];
         const [y,m,d]=statsAnchor.split('-').map(Number);
         if(statsMode==='week') {
           const start=addDays(statsAnchor,-((new Date(y,m-1,d).getDay()+6)%7));
@@ -2885,22 +2895,25 @@
           const max=Math.max(1,goal,...logged.map(r=>r[key]))*1.12, w=310/rows.length;
           const y=v=>105-v/max*88;
           const bars=rows.map((r,i)=>{
-            const x=25+i*w, color=key==='pro'?'var(--accent-pro)':r.cal<2000?'#30bb8a':r.cal<=2200?'#e8a04b':'#e66c80';
-            return (r.has?'<rect x="'+(x+w*.18)+'" y="'+y(r[key])+'" width="'+w*.64+'" height="'+Math.max(0,105-y(r[key]))+'" rx="2" fill="'+color+'"><title>'+r.date+' '+r[key]+' '+unit+'</title></rect>':'<circle cx="'+(x+w/2)+'" cy="105" r="1.5" fill="currentColor" opacity=".3"/>')+
-              ((rows.length<=7||i%5===0||i===rows.length-1)?'<text x="'+(x+w/2)+'" y="120" text-anchor="middle" font-size="9" fill="currentColor">'+Number(r.date.slice(-2))+'</text>':'');
+            const x=25+i*w, color=key==='pro'?(r.pro>=goal?'var(--accent-pro)':'#68877b'):r.cal<2000?'#22a568':r.cal<=2200?'#e99522':'#e34d59';
+            return '<g data-stats-date="'+r.date+'" data-stats-key="'+key+'" data-stats-value="'+(r.has?r[key]:'')+'" role="button" tabindex="0" aria-label="'+r.date+' '+(r.has?r[key]+' '+unit:'未記錄')+'"><rect x="'+x+'" y="0" width="'+w+'" height="128" fill="transparent"/>'+(r.has?'<rect x="'+(x+w*.18)+'" y="'+y(r[key])+'" width="'+w*.64+'" height="'+Math.max(0,105-y(r[key]))+'" rx="2" fill="'+color+'"><title>'+r.date+' '+r[key]+' '+unit+'</title></rect>':'<circle cx="'+(x+w/2)+'" cy="105" r="1.5" fill="currentColor" opacity=".3"/>')+
+              ((rows.length<=7||i%5===0||i===rows.length-1)?'<text x="'+(x+w/2)+'" y="120" text-anchor="middle" font-size="9" fill="currentColor">'+Number(r.date.slice(-2))+'</text>':'')+'</g>';
           }).join('');
-          return '<div class="stats-chart"><div class="stats-label">'+title+'（'+unit+'） · 虛線為目標 '+fmtNum(goal)+'</div><svg viewBox="0 0 340 128" role="img" aria-label="'+title+'"><line x1="25" x2="335" y1="'+y(goal)+'" y2="'+y(goal)+'" stroke="currentColor" opacity=".5" stroke-dasharray="4 3"/><text x="23" y="'+(y(goal)-3)+'" text-anchor="end" font-size="8" fill="currentColor">'+goal+'</text>'+bars+'</svg></div>';
+          return '<div class="stats-chart"><div class="stats-label">'+title+'（'+unit+'） · 虛線為目標 '+fmtNum(goal)+'</div><svg viewBox="0 0 340 128" role="img" aria-label="'+title+'"><line x1="25" x2="335" y1="'+y(goal)+'" y2="'+y(goal)+'" stroke="currentColor" opacity=".5" stroke-dasharray="4 3"/><text x="23" y="'+(y(goal)-3)+'" text-anchor="end" font-size="8" fill="currentColor">'+goal+'</text>'+bars+'</svg><div class="stats-chart-detail" aria-live="polite">點選柱狀圖查看每日數值</div><div class="stats-label">'+(key==='pro'?'亮綠：達標 · 灰綠：未達標':'綠：低於 2000 · 橘：2000–2200 · 紅：超過 2200')+'</div></div>';
         }
         document.getElementById('statsPeriod').textContent=start.slice(5)+' ～ '+end.slice(5)+' / '+start.slice(0,4);
+        document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===statsMode));
         document.getElementById('statsWeek').classList.toggle('active',statsMode==='week');
         document.getElementById('statsMonth').classList.toggle('active',statsMode==='month');
         document.getElementById('statsNext').disabled=end>=today;
         document.getElementById('statsContent').innerHTML='<div class="stats-grid">'+tile('平均每日熱量',avg('cal')+' kcal','目標 '+settings.calGoal+' kcal')+tile('平均每日蛋白質',avg('pro')+' g','目標 '+settings.proGoal+' g')+tile('熱量未超標',rate(calHit),calHit+' / '+n+' 個記錄日')+tile('蛋白質達標',rate(proHit),proHit+' / '+n+' 個記錄日')+'</div>'+chart('cal',settings.calGoal,'每日熱量','kcal')+chart('pro',settings.proGoal,'每日蛋白質','g')+'<p class="stats-note">已記錄 '+n+' / '+rows.filter(r=>r.date<=today).length+' 個已過或當天日期。未記錄日不計入平均與達標率；今日可能尚未記錄完整。歷史統計以目前設定目標計算。</p>';
+        document.querySelectorAll('#statsContent [data-stats-date]').forEach(g=>{const pick=()=>{const date=g.dataset.statsDate, value=g.dataset.statsValue, detail=g.closest('.stats-chart').querySelector('.stats-chart-detail');detail.replaceChildren(document.createTextNode(date+' · '+(value===''?'未記錄':fmtNum(Number(value))+(g.dataset.statsKey==='cal'?' kcal':' g'))+' '));if(date<=today){const b=document.createElement('button');b.type='button';b.textContent='查看明細 ›';b.onclick=()=>{selectedDate=date;document.getElementById('statsSheet').classList.remove('open');renderApp();};detail.appendChild(b);}};g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};});
       }
       function shiftStats(delta) {
         const [start]=statsBounds();
         const [y,m]=start.split('-').map(Number);
-        if(statsMode==='week') statsAnchor=addDays(start,delta*7);
+        if(rollingStats()) {const next=addDays(statsAnchor,delta*Number(statsMode));statsAnchor=next>getTodayStr()?getTodayStr():next;}
+        else if(statsMode==='week') statsAnchor=addDays(start,delta*7);
         else {const d=new Date(y,m-1+delta,1);statsAnchor=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}
         renderStats();
       }
@@ -3422,8 +3435,10 @@
 
         // 月曆 Bottom Sheet
         document.getElementById('openCalBtn').addEventListener('click', openCalendarModal);
-        document.getElementById('openStatsBtn').addEventListener('click',()=>{statsAnchor=selectedDate>getTodayStr()?getTodayStr():selectedDate;statsMode='week';document.getElementById('calendarSheet').classList.remove('open');renderStats();document.getElementById('statsSheet').classList.add('open');});
-        document.getElementById('closeStatsBtn').addEventListener('click',()=>{document.getElementById('statsSheet').classList.remove('open');document.getElementById('calendarSheet').classList.add('open');});
+        document.getElementById('openStatsBtn').addEventListener('click',()=>openNutritionStats('calendar'));
+        const trend=document.getElementById('openTrendBtn');trend.onclick=()=>openNutritionStats('home');trend.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openNutritionStats('home');}};
+        document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{statsAnchor=statsAnchor>getTodayStr()?getTodayStr():statsAnchor;statsMode=b.dataset.period;renderStats();});
+        document.getElementById('closeStatsBtn').addEventListener('click',()=>{document.getElementById('statsSheet').classList.remove('open');if(statsOrigin==='calendar')document.getElementById('calendarSheet').classList.add('open');});
         document.getElementById('statsWeek').addEventListener('click',()=>{statsMode='week';renderStats();});
         document.getElementById('statsMonth').addEventListener('click',()=>{statsMode='month';renderStats();});
         document.getElementById('statsPrev').addEventListener('click',()=>shiftStats(-1));
