@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.5.10 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.0.0 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1675,7 +1675,26 @@
     #appUpdateNow{background:#3478e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px;flex-shrink:0}
         #weightSync { border:1px solid var(--accent-cal); border-radius:10px; padding:7px 11px; background:var(--accent-cal-soft); color:var(--accent-cal); white-space:nowrap; flex-shrink:0; }
     #weightSync:active { opacity:.75; }
-    </style>
+    [hidden]{display:none!important}
+#bottomNav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg-card);border-top:1px solid var(--hairline);padding:6px 12px calc(var(--safe-bottom) + 6px);z-index:70}
+#bottomNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border-radius:12px;color:var(--ink-secondary);font-size:.76rem;font-weight:700}
+#bottomNav button[aria-pressed="true"]{color:var(--accent-cal);background:var(--accent-cal-soft)}
+.main-viewport{padding-bottom:calc(var(--safe-bottom) + 145px)}
+.floating-manual-fab{bottom:calc(var(--safe-bottom) + 76px)}
+.floating-toast-area{bottom:calc(var(--safe-bottom) + 138px)}
+.compact-weight{min-width:0;justify-content:space-between}
+.compact-weight #weightLatest{font-size:1.35rem!important}
+.compact-weight #weightChange{font-size:.68rem;display:block}
+.compact-weight #weightMini svg{max-height:40px}
+.compact-weight-sync{display:flex;justify-content:center}
+.compact-weight #weightSyncLabel{display:none}
+.compact-weight #weightSync{font-size:.73rem;padding:5px 8px!important}
+.inline-analysis-card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.inline-analysis-card .sheet-top-bar{position:static;padding:0;background:none;border:0}
+#analysisPage #openTrendBtn{min-height:110px}
+#analysisPage #openStatsBtn,#openCalBtn{display:none}
+#foodPage .preset-scroll-box{max-height:none;overflow:visible}
+</style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
 </head>
@@ -1686,7 +1705,7 @@
     <div class="nav-accent-spacer" aria-hidden="true"></div>
     <div class="header-inner">
       <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-        <div class="date-stepper-group" role="group" aria-label="日期切換">
+        <strong id="pageHeaderTitle" hidden></strong><div class="date-stepper-group" role="group" aria-label="日期切換">
           <button type="button" id="prevDayBtn" class="step-arrow-btn" aria-label="前一天">‹</button>
           <button type="button" id="datePickerBtn" class="date-trigger-btn" aria-label="選擇日期">
             <span id="headerDateText">11/27</span>
@@ -1713,7 +1732,7 @@
   <div id="appUpdateBanner" hidden role="status"><div><strong>新版本已推出</strong><div id="appUpdateVersion"></div></div><button type="button" id="appUpdateNow">立即更新</button></div>
 
   <!-- 2. 主畫面内容區 -->
-  <main class="main-viewport">
+  <main id="recordPage" class="main-viewport">
     <!-- Section 1: 非對稱 Bento Grid 健康儀表板 -->
     <section class="bento-dashboard-stack" aria-label="每日營養儀表板">
       <!-- 全寬主熱量指揮卡 -->
@@ -1773,20 +1792,11 @@
         </div>
 
         <!-- 右側 40%: 近 7 日熱量趨勢微圖表 -->
-        <div class="bento-surface sparkline-card" id="openTrendBtn" role="button" tabindex="0" aria-label="查看七日營養趨勢">
-          <div class="bento-sub-header">
-            <span class="bento-sub-title">7日趨勢 <span aria-hidden="true">›</span></span>
-            <span id="sparkAvgLabel" class="spark-avg-label tabular">均 0</span>
-          </div>
-          <div class="spark-canvas-wrap">
-            <svg id="sparklineSvg" class="spark-svg" viewBox="0 0 140 66" preserveAspectRatio="none"></svg>
-          </div>
-          <div id="sparkAxisRow" class="spark-axis-labels tabular"></div>
-        </div>
+        <div class="bento-surface sparkline-card compact-weight"><button id="weightOpen" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;text-align:left"><span style="flex:1"><span class="stats-label">體重追蹤</span><strong id="weightLatest" style="display:block;font-size:1.5rem">— kg</strong><span id="weightChange" class="stats-label">尚未匯入</span></span><span id="weightMini" style="width:100%"></span></button><div class="compact-weight-sync"><span id="weightSyncLabel" class="stats-label">來源：Apple 健康</span><button id="weightSync" style="color:var(--accent-cal);padding:8px">↻ 同步體重</button></div></div>
       </div>
     </section>
 
-    <section class="bento-surface" style="padding:12px 16px;margin-bottom:12px"><button id="weightOpen" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left"><span style="flex:1"><span class="stats-label">體重追蹤</span><strong id="weightLatest" style="display:block;font-size:1.5rem">— kg</strong><span id="weightChange" class="stats-label">尚未匯入</span></span><span id="weightMini" style="width:110px"></span>›</button><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span id="weightSyncLabel" class="stats-label">來源：Apple 健康</span><button id="weightSync" style="color:var(--accent-cal);padding:8px">↻ 同步體重</button></div></section>
+    
     <!-- Section 2: 單手一鍵快捷記錄 Bento 模組 -->
     <section class="bento-surface" aria-label="快速記錄餐點">
       <div class="module-header-row">
@@ -1822,7 +1832,92 @@
 
       <div id="timelineGroupsContainer" class="timeline-groups-wrap"></div>
     </section>
-  </main>
+  </main><main id="analysisPage" class="main-viewport" hidden><h2 class="module-title">趨勢分析</h2><div class="bento-surface sparkline-card" id="openTrendBtn" role="button" tabindex="0" aria-label="查看七日營養趨勢">
+          <div class="bento-sub-header">
+            <span class="bento-sub-title">7日趨勢 <span aria-hidden="true">›</span></span>
+            <span id="sparkAvgLabel" class="spark-avg-label tabular">均 0</span>
+          </div>
+          <div class="spark-canvas-wrap">
+            <svg id="sparklineSvg" class="spark-svg" viewBox="0 0 140 66" preserveAspectRatio="none"></svg>
+          </div>
+          <div id="sparkAxisRow" class="spark-axis-labels tabular"></div>
+        </div><div id="statsSheet" class="inline-analysis" aria-labelledby="statsHeading">
+    <div class="inline-analysis-card bento-surface">
+      
+      <div class="sheet-top-bar"><h2 id="statsHeading" class="sheet-heading">營養統計</h2><button id="closeStatsBtn" type="button" class="sheet-dismiss-btn" aria-label="關閉統計" hidden>✕</button></div>
+      <div class="stats-tabs"><button type="button" data-period="7" class="secondary-btn">7 日</button><button type="button" data-period="14" class="secondary-btn">14 日</button><button type="button" data-period="30" class="secondary-btn">30 日</button><button type="button" id="statsWeek" class="secondary-btn">週統計</button><button type="button" id="statsMonth" class="secondary-btn">月統計</button></div>
+      <div class="cal-month-switcher"><button type="button" id="statsPrev" class="step-arrow-btn" aria-label="上一期">‹</button><span id="statsPeriod" class="cal-month-text"></span><button type="button" id="statsNext" class="step-arrow-btn" aria-label="下一期">›</button></div>
+      <div id="statsContent"></div>
+    </div>
+  </div><div id="weightSheet" class="inline-analysis" aria-labelledby="weightHeading"><div class="inline-analysis-card bento-surface"><div class="sheet-top-bar"><h2 id="weightHeading" class="sheet-heading">體重分析</h2><button id="weightClose" class="sheet-dismiss-btn" aria-label="關閉體重分析" hidden>✕</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0"><button class="secondary-btn" data-wrange="30">30 日</button><button class="secondary-btn" data-wrange="90">90 日</button><button class="secondary-btn" data-wrange="365">一年</button><button class="secondary-btn" data-wrange="0">全部</button></div><div id="weightSyncPanel" hidden style="margin:8px 0"><button id="weightRetryPaste" class="primary-action-btn" type="button">讀取剪貼簿</button></div><div id="weightAnalysis"></div><label for="weightGoal">目標體重（kg，選填）</label><div class="grid-2-cols"><input id="weightGoal" class="clean-input" type="number" step="0.05" min="10" max="500"><button id="weightSaveGoal" class="secondary-btn">儲存目標</button></div><button id="weightRun" class="primary-action-btn">↻ 執行體重同步捷徑</button><button id="weightPaste" class="secondary-btn">從剪貼簿匯入</button><p class="stats-note">資料僅儲存於本機。同日保留捷徑第一筆（最新優先），重新匯入更新同日紀錄。未量測日期不補值。</p></div></div><div id="calendarSheet" class="inline-analysis" aria-labelledby="calSheetHeading">
+    <div class="inline-analysis-card bento-surface">
+      
+      <div class="sheet-top-bar">
+        <h2 id="calSheetHeading" class="sheet-heading">月曆熱量與達標總覽</h2>
+        <button type="button" id="closeCalBtn" class="sheet-dismiss-btn" aria-label="關閉月曆" hidden>✕</button>
+      </div>
+
+      <button type="button" id="openStatsBtn" class="secondary-btn" style="width:100%;margin-bottom:12px;">▥ 週／月營養統計</button>
+      <div class="cal-month-switcher">
+        <button type="button" id="calPrevMonthBtn" class="step-arrow-btn" aria-label="上個月">‹</button>
+        <span id="calMonthLabel" class="cal-month-text tabular">2026年 11月</span>
+        <button type="button" id="calNextMonthBtn" class="step-arrow-btn" aria-label="下個月">›</button>
+      </div>
+
+      <div class="cal-summary-trio tabular">
+        <div class="cal-stat-box">
+          <div class="cal-stat-lbl">紀錄天數</div>
+          <div id="calStatLoggedDays" class="cal-stat-num">0 天</div>
+        </div>
+        <div class="cal-stat-box">
+          <div class="cal-stat-lbl">日均熱量</div>
+          <div id="calStatAvgCal" class="cal-stat-num">0 kcal</div>
+        </div>
+        <div class="cal-stat-box">
+          <div class="cal-stat-lbl">蛋白達標</div>
+          <div id="calStatProDays" class="cal-stat-num">0 天</div>
+        </div>
+      </div>
+
+      <div class="cal-weekdays">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+
+      <div id="calMatrixGrid" class="cal-matrix tabular"></div>
+
+      <div class="cal-legend">
+        <span class="cal-legend-item"><i class="cal-dot green"></i>低於 2000</span>
+        <span class="cal-legend-item"><i class="cal-dot orange"></i>2000–2200</span>
+        <span class="cal-legend-item"><i class="cal-dot red"></i>超過 2200 kcal</span>
+      </div>
+    </div>
+  </div></main><main id="foodPage" class="main-viewport" hidden><h2 class="module-title">食物庫</h2><section class="bento-surface">      <!-- 新增與管理快捷菜單項目 -->
+      <div class="setting-block">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="setting-block-title">快捷菜單管理</span>
+          <button type="button" id="restoreDefaultPresetsBtn" style="font-size: 0.74rem; font-weight: 700; color: var(--accent-cal);">＋ 補齊預設品項</button>
+        </div>
+        <div class="grid-2-cols">
+          <input type="text" id="newPresetNameInput" class="clean-input" placeholder="新增品項名稱" />
+          <select id="newPresetCatSelect" class="clean-input">
+            <option value="超商">超商</option>
+            <option value="飲料">飲料</option>
+            <option value="星巴克">星巴克</option>
+            <option value="速食">速食</option>
+            <option value="便當">便當</option>
+            <option value="早餐店">早餐店</option>
+            <option value="自訂" selected>自訂</option>
+          </select>
+        </div>
+        <div class="grid-2-cols">
+          <input type="text" id="newPresetCalInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="熱量 kcal" />
+          <input type="text" id="newPresetProInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="蛋白質 g" />
+        </div>
+        <button type="button" id="addNewPresetBtn" class="secondary-btn">＋ 加入快捷菜單</button>
+        <div class="grid-2-cols"><input id="managePresetSearch" class="clean-input" placeholder="搜尋餐點名稱" aria-label="搜尋餐點名稱"><select id="managePresetFilter" class="clean-input" aria-label="篩選分類"><option value="">全部分類</option></select></div><div id="managePresetCount" class="stats-label"></div><div id="managePresetList" class="preset-scroll-box"></div>
+      </div>
+
+</section></main><nav id="bottomNav" aria-label="主要導覽"><button type="button" data-page="record" aria-pressed="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5"/></svg><span>紀錄</span></button><button type="button" data-page="analysis" aria-pressed="false"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16 M6 15l5-6 4 3 5-7"/></svg><span>分析</span></button><button type="button" data-page="food" aria-pressed="false"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6a3 3 0 0 0 6 0V4 M7 4v16 M18 4c-4 3-4 8 0 8v8 M18 4v8"/></svg><span>食物庫</span></button></nav>
 
   <!-- 右下角懸浮「＋ 手動輸入」按鈕 -->
   <button type="button" id="openManualSheetFab" class="floating-manual-fab" aria-label="手動輸入餐點">
@@ -1930,59 +2025,9 @@
   </div>
 
   <!-- 3. 月曆總覽 Bottom Sheet Modal -->
-  <div id="weightSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="weightHeading"><div class="bottom-sheet-card"><div class="sheet-handle"></div><div class="sheet-top-bar"><h2 id="weightHeading" class="sheet-heading">體重分析</h2><button id="weightClose" class="sheet-dismiss-btn" aria-label="關閉體重分析">✕</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0"><button class="secondary-btn" data-wrange="30">30 日</button><button class="secondary-btn" data-wrange="90">90 日</button><button class="secondary-btn" data-wrange="365">一年</button><button class="secondary-btn" data-wrange="0">全部</button></div><div id="weightSyncPanel" hidden style="margin:8px 0"><button id="weightRetryPaste" class="primary-action-btn" type="button">讀取剪貼簿</button></div><div id="weightAnalysis"></div><label for="weightGoal">目標體重（kg，選填）</label><div class="grid-2-cols"><input id="weightGoal" class="clean-input" type="number" step="0.05" min="10" max="500"><button id="weightSaveGoal" class="secondary-btn">儲存目標</button></div><button id="weightRun" class="primary-action-btn">↻ 執行體重同步捷徑</button><button id="weightPaste" class="secondary-btn">從剪貼簿匯入</button><p class="stats-note">資料僅儲存於本機。同日保留捷徑第一筆（最新優先），重新匯入更新同日紀錄。未量測日期不補值。</p></div></div>
-  <div id="statsSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="statsHeading">
-    <div class="bottom-sheet-card">
-      <div class="sheet-handle"></div>
-      <div class="sheet-top-bar"><h2 id="statsHeading" class="sheet-heading">營養統計</h2><button id="closeStatsBtn" type="button" class="sheet-dismiss-btn" aria-label="關閉統計">✕</button></div>
-      <div class="stats-tabs"><button type="button" data-period="7" class="secondary-btn">7 日</button><button type="button" data-period="14" class="secondary-btn">14 日</button><button type="button" data-period="30" class="secondary-btn">30 日</button><button type="button" id="statsWeek" class="secondary-btn">週統計</button><button type="button" id="statsMonth" class="secondary-btn">月統計</button></div>
-      <div class="cal-month-switcher"><button type="button" id="statsPrev" class="step-arrow-btn" aria-label="上一期">‹</button><span id="statsPeriod" class="cal-month-text"></span><button type="button" id="statsNext" class="step-arrow-btn" aria-label="下一期">›</button></div>
-      <div id="statsContent"></div>
-    </div>
-  </div>
-  <div id="calendarSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="calSheetHeading">
-    <div class="bottom-sheet-card">
-      <div class="sheet-handle"></div>
-      <div class="sheet-top-bar">
-        <h2 id="calSheetHeading" class="sheet-heading">月曆熱量與達標總覽</h2>
-        <button type="button" id="closeCalBtn" class="sheet-dismiss-btn" aria-label="關閉月曆">✕</button>
-      </div>
-
-      <button type="button" id="openStatsBtn" class="secondary-btn" style="width:100%;margin-bottom:12px;">▥ 週／月營養統計</button>
-      <div class="cal-month-switcher">
-        <button type="button" id="calPrevMonthBtn" class="step-arrow-btn" aria-label="上個月">‹</button>
-        <span id="calMonthLabel" class="cal-month-text tabular">2026年 11月</span>
-        <button type="button" id="calNextMonthBtn" class="step-arrow-btn" aria-label="下個月">›</button>
-      </div>
-
-      <div class="cal-summary-trio tabular">
-        <div class="cal-stat-box">
-          <div class="cal-stat-lbl">紀錄天數</div>
-          <div id="calStatLoggedDays" class="cal-stat-num">0 天</div>
-        </div>
-        <div class="cal-stat-box">
-          <div class="cal-stat-lbl">日均熱量</div>
-          <div id="calStatAvgCal" class="cal-stat-num">0 kcal</div>
-        </div>
-        <div class="cal-stat-box">
-          <div class="cal-stat-lbl">蛋白達標</div>
-          <div id="calStatProDays" class="cal-stat-num">0 天</div>
-        </div>
-      </div>
-
-      <div class="cal-weekdays">
-        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
-      </div>
-
-      <div id="calMatrixGrid" class="cal-matrix tabular"></div>
-
-      <div class="cal-legend">
-        <span class="cal-legend-item"><i class="cal-dot green"></i>低於 2000</span>
-        <span class="cal-legend-item"><i class="cal-dot orange"></i>2000–2200</span>
-        <span class="cal-legend-item"><i class="cal-dot red"></i>超過 2200 kcal</span>
-      </div>
-    </div>
-  </div>
+  
+  
+  
 
   <!-- 4. 設定、菜單管理與 JSON 備份 Bottom Sheet Modal -->
   <div id="settingsSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="settingsSheetHeading">
@@ -2019,32 +2064,6 @@
         <button type="button" id="saveGoalSettingsBtn" class="primary-action-btn" style="margin-top: 2px;">儲存目標設定</button>
       </div>
 
-      <!-- 新增與管理快捷菜單項目 -->
-      <div class="setting-block">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <span class="setting-block-title">快捷菜單管理</span>
-          <button type="button" id="restoreDefaultPresetsBtn" style="font-size: 0.74rem; font-weight: 700; color: var(--accent-cal);">＋ 補齊預設品項</button>
-        </div>
-        <div class="grid-2-cols">
-          <input type="text" id="newPresetNameInput" class="clean-input" placeholder="新增品項名稱" />
-          <select id="newPresetCatSelect" class="clean-input">
-            <option value="超商">超商</option>
-            <option value="飲料">飲料</option>
-            <option value="星巴克">星巴克</option>
-            <option value="速食">速食</option>
-            <option value="便當">便當</option>
-            <option value="早餐店">早餐店</option>
-            <option value="自訂" selected>自訂</option>
-          </select>
-        </div>
-        <div class="grid-2-cols">
-          <input type="text" id="newPresetCalInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="熱量 kcal" />
-          <input type="text" id="newPresetProInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="蛋白質 g" />
-        </div>
-        <button type="button" id="addNewPresetBtn" class="secondary-btn">＋ 加入快捷菜單</button>
-        <div class="grid-2-cols"><input id="managePresetSearch" class="clean-input" placeholder="搜尋餐點名稱" aria-label="搜尋餐點名稱"><select id="managePresetFilter" class="clean-input" aria-label="篩選分類"><option value="">全部分類</option></select></div><div id="managePresetCount" class="stats-label"></div><div id="managePresetList" class="preset-scroll-box"></div>
-      </div>
-
       <!-- JSON 匯出與匯入備份 -->
       <div class="setting-block">
         <div class="setting-block-title">資料備份與還原</div>
@@ -2057,7 +2076,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.10</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.0.0</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2889,7 +2908,7 @@
       function weightDateTicks(a,b,L,R,B,T,H){const day=86400000,span=(b-a)/day;if(span===0)return '<text x="'+((L+R)/2)+'" y="'+(H-5)+'" text-anchor="middle" font-size="9" fill="currentColor">'+new Date(a).toISOString().slice(5,10)+'</text>';const step=span<=35?7:span<=100?21:span<=400?90:Math.ceil(span/4/90)*90;const dates=[a];for(let t=a+step*day;t<b-step*day*.55;t+=step*day)dates.push(t);dates.push(b);const year=span>300;return dates.map((t,i)=>{const x=L+(t-a)/(b-a)*(R-L),label=new Date(t).toISOString().slice(year?0:5,year?7:10);return '<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+B+'" stroke="currentColor" opacity=".09"/><text x="'+x+'" y="'+(H-5)+'" text-anchor="'+(i===0?'start':i===dates.length-1?'end':'middle')+'" font-size="'+(year?8:9)+'" fill="currentColor">'+label+'</text>';}).join('');}
       function weightChart(rows,all,mini=false,goal=null){if(!rows.length)return '<span class="stats-label">尚無資料</span>';const W=mini?110:340,H=mini?48:160,L=mini?3:36,R=W-5,B=H-(mini?4:25),T=8;const values=rows.map(r=>r.kg);if(!mini&&Number.isFinite(goal))values.push(goal);const lo=Math.min(...values)-.2,hi=Math.max(...values)+.2;const a=Date.parse(rows[0].date),b=Date.parse(rows.at(-1).date);const x=r=>a===b?(L+R)/2:L+(Date.parse(r.date)-a)/(b-a)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);return '<svg style="width:100%" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="體重趨勢">'+(mini?'':[lo,(lo+hi)/2,hi].map(v=>'<line x1="'+L+'" x2="'+R+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="currentColor" opacity=".15"/><text x="'+(L-4)+'" y="'+(y(v)+3)+'" text-anchor="end" font-size="9" fill="currentColor">'+v.toFixed(1)+'</text>') .join(''))+(!mini&&Number.isFinite(goal)?'<line x1="'+L+'" x2="'+R+'" y1="'+y(goal)+'" y2="'+y(goal)+'" stroke="#34c99a" stroke-width="1.4" stroke-dasharray="5 3"/><text x="'+(R-3)+'" y="'+(y(goal)<T+12?y(goal)+12:y(goal)-4)+'" text-anchor="end" font-size="10" font-weight="600" fill="#34c99a">目標 '+goal.toFixed(1)+' kg</text>':'')+'<polyline points="'+rows.map(r=>x(r)+','+y(r.kg)).join(' ')+'" fill="none" stroke="#9b87d2" stroke-width="1.5"/>'+rows.map(r=>'<circle cx="'+x(r)+'" cy="'+y(r.kg)+'" r="2.5" fill="#9b87d2"><title>'+r.date+' '+wf(r.kg)+' kg</title></circle>').join('')+(mini?'':weightDateTicks(a,b,L,R,B,T,H))+'</svg>';}
       function renderWeight(){const w=readWeight(),all=Object.entries(w.rows).sort((a,b)=>a[0].localeCompare(b[0])).map(([date,kg])=>({date,kg})),last=all.at(-1),recent=all.filter(r=>r.date>=addDays(getTodayStr(),-29)),rows=weightRange?all.filter(r=>r.date>=addDays(getTodayStr(),1-weightRange)):all,avg=all.filter(r=>r.date>=addDays(getTodayStr(),-6));document.getElementById('weightLatest').textContent=last?wf(last.kg)+' kg':'— kg';document.getElementById('weightChange').textContent=last?last.date+(recent.length>1?' · 30 日 '+wf(last.kg-recent[0].kg)+' kg':''):'尚未匯入';document.getElementById('weightMini').innerHTML=weightChart(recent,all,true);document.getElementById('weightSyncLabel').textContent=w.synced?'同步：'+new Date(w.synced).toLocaleString('zh-TW'):'來源：Apple 健康';document.querySelectorAll('[data-wrange]').forEach(b=>{const active=Number(b.dataset.wrange)===weightRange;b.classList.toggle('weight-range-active',active);b.setAttribute('aria-pressed',String(active));});const tile=(l,v)=>'<div class="stats-tile"><div class="stats-label">'+l+'</div><div class="stats-value">'+v+'</div></div>';document.getElementById('weightAnalysis').innerHTML='<div class="stats-grid">'+tile('最新體重',last?wf(last.kg)+' kg':'—')+tile('目標體重',w.goal?wf(w.goal)+' kg':'未設定')+tile('近 7 日平均',avg.length?wf(avg.reduce((s,r)=>s+r.kg,0)/avg.length)+' kg':'—')+tile('距離目標',last&&w.goal?wf(last.kg-w.goal)+' kg':'—')+'</div><div class="stats-chart"><div class="stats-label">體重趨勢 · 實際量測值</div>'+weightChart(rows,all,false,w.goal)+'</div><details><summary>歷史紀錄（'+rows.length+' 筆）</summary>'+rows.slice().reverse().map(r=>'<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid var(--hairline)"><span>'+r.date+'</span><strong>'+wf(r.kg)+' kg</strong></div>').join('')+'</details>';document.getElementById('weightGoal').value=w.goal??'';}
-      function openWeight(){if(!document.getElementById('weightSheet').classList.contains('open'))weightRange=90;renderWeight();document.getElementById('weightSheet').classList.add('open');}
+      function openWeight(){weightRange=90;switchPage('analysis','weightSheet');renderWeight();}
       let weightPending=false,weightAway=false,weightReading=false;
       function weightPanel(msg){document.getElementById('weightSyncPanel').hidden=false;document.getElementById('weightRetryPaste').setAttribute('aria-label',msg);}
       function finishWeight(raw){if(!importWeight(raw)){weightPanel('請重新執行捷徑');return false;}weightPending=false;weightAway=false;document.getElementById('weightSyncPanel').hidden=true;return true;}
@@ -2914,7 +2933,7 @@
       // ======================================================================
       let statsMode='week', statsAnchor='', statsOrigin='calendar';
       function rollingStats(){return ['7','14','30'].includes(statsMode);}
-      function openNutritionStats(origin){statsOrigin=origin;statsAnchor=origin==='home'?getTodayStr():(selectedDate>getTodayStr()?getTodayStr():selectedDate);statsMode=origin==='home'?'7':'week';document.getElementById('calendarSheet').classList.remove('open');renderStats();const sheet=document.getElementById('statsSheet');sheet.classList.add('open');sheet.querySelector('.bottom-sheet-card').scrollTop=0;}
+      function openNutritionStats(origin){statsOrigin=origin;statsAnchor=origin==='home'?getTodayStr():(selectedDate>getTodayStr()?getTodayStr():selectedDate);statsMode=origin==='home'?'7':'week';switchPage('analysis','statsSheet');renderStats();}
       function statsBounds() {
         if(rollingStats())return [addDays(statsAnchor,1-Number(statsMode)),statsAnchor];
         const [y,m,d]=statsAnchor.split('-').map(Number);
@@ -2967,7 +2986,7 @@
         calMonthYear = y;
         calMonthNum = m;
         renderCalendarMatrix();
-        document.getElementById('calendarSheet').classList.add('open');
+        switchPage('analysis','calendarSheet');
       }
 
       function renderCalendarMatrix() {
@@ -3029,7 +3048,7 @@
 
           cell.addEventListener('click', () => {
             selectedDate = dStr;
-            document.getElementById('calendarSheet').classList.remove('open');
+            switchPage('record');
             renderApp();
           });
 
@@ -3601,8 +3620,11 @@
         });
       }
 
+      let activePage='record';
+      function switchPage(page,anchor){activePage=page;for(const p of ['record','analysis','food'])document.getElementById(p+'Page').hidden=p!==page;document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));document.getElementById('openManualSheetFab').hidden=page!=='record';document.querySelector('.date-stepper-group').hidden=page!=='record';document.getElementById('jumpTodayBtn').hidden=page!=='record';document.getElementById('pageHeaderTitle').hidden=page==='record';document.getElementById('pageHeaderTitle').textContent=page==='analysis'?'趨勢分析':'食物庫';if(page==='analysis'){if(!statsAnchor){statsAnchor=getTodayStr();statsMode='7';}renderStats();renderCalendarMatrix();renderWeight();}if(page==='food')renderManagePresets();if(anchor)document.getElementById(anchor).scrollIntoView({block:'start'});else window.scrollTo(0,0);}
       // 啟動應用
       bindEvents();
+      document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
       document.getElementById('weightOpen').onclick=openWeight;
       document.getElementById('weightClose').onclick=()=>{weightPending=false;weightAway=false;document.getElementById('weightSheet').classList.remove('open');};
       document.getElementById('weightSync').onclick=runWeight;
@@ -3614,6 +3636,7 @@
       document.getElementById('weightSaveGoal').onclick=()=>{const raw=document.getElementById('weightGoal').value,v=Number(raw);if(raw&&(!Number.isFinite(v)||v<10||v>500)){showToast('請輸入有效目標');return;}try{const w=readWeight();w.goal=raw?Math.round(v*100)/100:null;writeWeight(w);renderWeight();showToast('已儲存目標');}catch(e){showToast('儲存失敗');}};
       document.querySelectorAll('[data-wrange]').forEach(b=>b.onclick=()=>{weightRange=Number(b.dataset.wrange);renderWeight();});
       renderApp();
+      switchPage("record");
       receiveWeight();
       window.addEventListener('hashchange',receiveWeight);
       syncFoodCatalog();
