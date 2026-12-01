@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.5.3 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.5.4 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1664,7 +1664,11 @@
     .protein-ring-box .ring-sub-txt {font-size:.52rem;}
     .sparkline-card {padding:10px 12px;gap:5px;}
     .sparkline-card .spark-canvas-wrap {min-height:48px;max-height:90px;}
-  </style>
+   
+    #weightClose { width:44px; height:44px; min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#dce6f5; color:#24364d; border:1px solid #a9bdd8; font-size:23px; font-weight:700; line-height:1; flex-shrink:0; }
+    #weightClose:active { opacity:.75; }
+    #weightClose:focus-visible { outline:2px solid #438aff; outline-offset:3px; }
+    </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
 </head>
@@ -1918,7 +1922,7 @@
   </div>
 
   <!-- 3. 月曆總覽 Bottom Sheet Modal -->
-  <div id="weightSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="weightHeading"><div class="bottom-sheet-card"><div class="sheet-handle"></div><div class="sheet-top-bar"><h2 id="weightHeading" class="sheet-heading">體重分析</h2><button id="weightClose" class="sheet-dismiss-btn">✕</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0"><button class="secondary-btn" data-wrange="30">30 日</button><button class="secondary-btn" data-wrange="90">90 日</button><button class="secondary-btn" data-wrange="365">一年</button><button class="secondary-btn" data-wrange="0">全部</button></div><div id="weightSyncPanel" hidden style="padding:12px;margin:8px 0;background:var(--bg-subtle);border:1px solid var(--hairline);border-radius:14px"><p id="weightSyncStatus" role="status" style="margin:0 0 8px">等待捷徑完成</p><button id="weightRetryPaste" class="primary-action-btn" type="button">讀取剪貼簿</button><label for="weightQuickPaste" style="display:block;margin-top:8px;font-size:.85rem">也可長按下方貼上，自動完成匯入</label><textarea id="weightQuickPaste" class="clean-input" rows="2" style="width:100%" placeholder="長按此處貼上體重資料"></textarea></div><div id="weightAnalysis"></div><label for="weightGoal">目標體重（kg，選填）</label><div class="grid-2-cols"><input id="weightGoal" class="clean-input" type="number" step="0.05" min="10" max="500"><button id="weightSaveGoal" class="secondary-btn">儲存目標</button></div><button id="weightRun" class="primary-action-btn">↻ 執行體重同步捷徑</button><button id="weightPaste" class="secondary-btn">從剪貼簿匯入</button><details><summary>手動貼上資料（備用）</summary><textarea id="weightCsv" class="clean-input" rows="4" style="width:100%" placeholder="YYYY-MM-DD,77.25"></textarea><button id="weightImport" class="secondary-btn">匯入體重</button></details><p class="stats-note">資料僅儲存於本機。同日保留捷徑第一筆（最新優先），重新匯入更新同日紀錄。未量測日期不補值。</p></div></div>
+  <div id="weightSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="weightHeading"><div class="bottom-sheet-card"><div class="sheet-handle"></div><div class="sheet-top-bar"><h2 id="weightHeading" class="sheet-heading">體重分析</h2><button id="weightClose" class="sheet-dismiss-btn" aria-label="關閉體重分析">✕</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0"><button class="secondary-btn" data-wrange="30">30 日</button><button class="secondary-btn" data-wrange="90">90 日</button><button class="secondary-btn" data-wrange="365">一年</button><button class="secondary-btn" data-wrange="0">全部</button></div><div id="weightSyncPanel" hidden style="padding:12px;margin:8px 0;background:var(--bg-subtle);border:1px solid var(--hairline);border-radius:14px"><p id="weightSyncStatus" role="status" style="margin:0 0 8px">等待捷徑完成</p><button id="weightRetryPaste" class="primary-action-btn" type="button">讀取剪貼簿</button><label for="weightQuickPaste" style="display:block;margin-top:8px;font-size:.85rem">也可長按下方貼上，自動完成匯入</label><textarea id="weightQuickPaste" class="clean-input" rows="2" style="width:100%" placeholder="長按此處貼上體重資料"></textarea></div><div id="weightAnalysis"></div><label for="weightGoal">目標體重（kg，選填）</label><div class="grid-2-cols"><input id="weightGoal" class="clean-input" type="number" step="0.05" min="10" max="500"><button id="weightSaveGoal" class="secondary-btn">儲存目標</button></div><button id="weightRun" class="primary-action-btn">↻ 執行體重同步捷徑</button><button id="weightPaste" class="secondary-btn">從剪貼簿匯入</button><details><summary>手動貼上資料（備用）</summary><textarea id="weightCsv" class="clean-input" rows="4" style="width:100%" placeholder="YYYY-MM-DD,77.25"></textarea><button id="weightImport" class="secondary-btn">匯入體重</button></details><p class="stats-note">資料僅儲存於本機。同日保留捷徑第一筆（最新優先），重新匯入更新同日紀錄。未量測日期不補值。</p></div></div>
   <div id="statsSheet" class="bottom-sheet-mask" role="dialog" aria-modal="true" aria-labelledby="statsHeading">
     <div class="bottom-sheet-card">
       <div class="sheet-handle"></div>
@@ -2045,7 +2049,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.3</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.4</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
