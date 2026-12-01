@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.5.4 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.5.5 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1665,9 +1665,9 @@
     .sparkline-card {padding:10px 12px;gap:5px;}
     .sparkline-card .spark-canvas-wrap {min-height:48px;max-height:90px;}
    
-    #weightClose { width:44px; height:44px; min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#dce6f5; color:#24364d; border:1px solid #a9bdd8; font-size:23px; font-weight:700; line-height:1; flex-shrink:0; }
-    #weightClose:active { opacity:.75; }
-    #weightClose:focus-visible { outline:2px solid #438aff; outline-offset:3px; }
+    #weightClose, #closeStatsBtn, #closeCalBtn, #closeSettingsBtn { width:44px; height:44px; min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#dce6f5; color:#24364d; border:1px solid #a9bdd8; font-size:23px; font-weight:700; line-height:1; flex-shrink:0; }
+    #weightClose:active, #closeStatsBtn:active, #closeCalBtn:active, #closeSettingsBtn:active { opacity:.75; }
+    #weightClose:focus-visible, #closeStatsBtn:focus-visible, #closeCalBtn:focus-visible, #closeSettingsBtn:focus-visible { outline:2px solid #438aff; outline-offset:3px; }
     </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -2049,7 +2049,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.4</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.5</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
