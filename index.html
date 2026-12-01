@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.5.6 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.5.7 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1669,6 +1669,10 @@
     #weightClose:active, #closeStatsBtn:active, #closeCalBtn:active, #closeSettingsBtn:active { opacity:.75; }
     #weightClose:focus-visible, #closeStatsBtn:focus-visible, #closeCalBtn:focus-visible, #closeSettingsBtn:focus-visible { outline:2px solid #438aff; outline-offset:3px; }
         #weightSheet [data-wrange].weight-range-active { background:#3478e5; color:#fff; border-color:#3478e5; }
+    #appUpdateBanner[hidden]{display:none!important}
+    #appUpdateBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 16px 12px;padding:12px 14px;border:1px solid var(--accent-cal);border-radius:14px;background:var(--accent-cal-soft);color:var(--ink-primary)}
+    #appUpdateVersion{font-size:.78rem;color:var(--ink-secondary);margin-top:3px}
+    #appUpdateNow{background:#3478e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px;flex-shrink:0}
     </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1704,6 +1708,7 @@
       </div>
     </div>
   </header>
+  <div id="appUpdateBanner" hidden role="status"><div><strong>新版本已推出</strong><div id="appUpdateVersion"></div></div><button type="button" id="appUpdateNow">立即更新</button></div>
 
   <!-- 2. 主畫面内容區 -->
   <main class="main-viewport">
@@ -2050,7 +2055,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.6</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.7</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -3609,6 +3614,19 @@
       receiveWeight();
       window.addEventListener('hashchange',receiveWeight);
       syncFoodCatalog();
+      // Check the deployed HTML itself so future version bumps need no separate manifest.
+      const currentAppVersion=(document.title.match(/v(\d+\.\d+\.\d+)/i)||[])[1];
+      const updateBanner=document.getElementById('appUpdateBanner');
+      let checkingUpdate=false,availableVersion=null;
+      function versionNewer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;}
+      function freshAppUrl(){const u=new URL('./index.html',location.href);u.searchParams.set('v',String(Date.now()));return u;}
+      async function checkAppUpdate(){if(checkingUpdate||document.hidden||!currentAppVersion)return;checkingUpdate=true;try{const res=await fetch(freshAppUrl(),{cache:'no-store'});if(!res.ok)return;const html=await res.text();const match=html.match(/<title>Pure Nutrition Tracker v(\d+\.\d+\.\d+)/i);if(match&&versionNewer(match[1],currentAppVersion)){availableVersion=match[1];document.getElementById('appUpdateVersion').textContent='V'+currentAppVersion+' → V'+availableVersion;updateBanner.hidden=false;}}catch(e){}finally{checkingUpdate=false;}}
+      document.getElementById('appUpdateNow').onclick=()=>{if(!availableVersion)return;location.replace(freshAppUrl().href);};
+      checkAppUpdate();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAppUpdate();});
+      window.addEventListener('pageshow',checkAppUpdate);
+      window.addEventListener('online',checkAppUpdate);
+      setInterval(checkAppUpdate,60000);
     })();
   </script>
 </body>
