@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v10.5.7 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v10.5.8 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1673,6 +1673,8 @@
     #appUpdateBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 16px 12px;padding:12px 14px;border:1px solid var(--accent-cal);border-radius:14px;background:var(--accent-cal-soft);color:var(--ink-primary)}
     #appUpdateVersion{font-size:.78rem;color:var(--ink-secondary);margin-top:3px}
     #appUpdateNow{background:#3478e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px;flex-shrink:0}
+        #weightSync { border:1px solid var(--accent-cal); border-radius:10px; padding:7px 11px; background:var(--accent-cal-soft); color:var(--accent-cal); white-space:nowrap; flex-shrink:0; }
+    #weightSync:active { opacity:.75; }
     </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -2055,7 +2057,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.7</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V10.5.8</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
