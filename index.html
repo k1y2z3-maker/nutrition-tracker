@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v11.0.4 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.1.0 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1710,6 +1710,15 @@
 #floatingToastArea.quick-toast .toast-banner{display:flex;visibility:visible;opacity:1;animation:none;background:#183b30;color:#fff;border:1px solid #4a9475;gap:8px}
 #floatingToastArea.quick-toast .toast-banner span{flex:1;min-width:0;overflow-wrap:anywhere}
 #floatingToastArea.quick-toast .toast-undo-btn{flex:none;background:#fff;color:#185d42;min-height:36px;padding:6px 14px}
+ 
+#categoryManager{padding:14px;margin-bottom:12px}
+#categoryManager summary{font-weight:700;cursor:pointer;padding:4px 0}
+#categoryManager .grid-2-cols{margin:10px 0}
+.category-manager-row{display:flex;align-items:center;gap:5px;padding:9px 0;border-bottom:1px solid var(--hairline)}
+.category-manager-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.83rem}
+.category-manager-row button,#categoryDeletePanel button{padding:7px 8px;background:var(--bg-subtle);border-radius:8px;font-size:.78rem;color:var(--ink-primary)}
+.category-manager-row button:disabled{opacity:.3}
+#categoryDeletePanel{padding:12px;background:var(--bg-subtle);border-radius:10px;display:flex;flex-direction:column;gap:8px}
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1907,7 +1916,7 @@
         <span class="cal-legend-item"><i class="cal-dot red"></i>超過 2200 kcal</span>
       </div>
     </div>
-  </div></main><main id="foodPage" class="main-viewport" hidden><h2 class="module-title">食物庫</h2><section class="bento-surface">      <!-- 新增與管理快捷菜單項目 -->
+  </div></main><main id="foodPage" class="main-viewport" hidden><h2 class="module-title">食物庫</h2><details class="bento-surface" id="categoryManager"><summary>分類管理</summary><p class="stats-note">常用、全部為系統分類。歷史紀錄保留原分類。</p><div class="grid-2-cols"><input id="categoryNewName" class="clean-input" placeholder="新分類名稱"><button id="categoryAdd" class="secondary-btn" type="button">＋ 新增分類</button></div><div id="categoryManagerList"></div><div id="categoryDeletePanel" hidden></div></details><section class="bento-surface">      <!-- 新增與管理快捷菜單項目 -->
       <div class="setting-block">
         <div style="display: flex; align-items: center; justify-content: space-between;">
           <span class="setting-block-title">快捷菜單管理</span>
@@ -2092,7 +2101,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.0.4</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.0</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2163,6 +2172,43 @@
       const FOOD_SYNC_KEY = 'pnt_food_catalog_sync_v1';
       let catalogState = readCatalogState();
       let presets = loadPresets();
+      const CATEGORY_KEY='pnt_categories_v1';
+      const validCat=x=>typeof x==='string'&&x.trim()&& !['常用','全部'].includes(x.trim());
+      function normalizeCategories(raw){return [...new Set([...(Array.isArray(raw)?raw:BASE_CATEGORIES.slice(2)),...presets.map(p=>p.category)].filter(validCat).map(x=>x.trim()))];}
+      function readCategories(){try{return normalizeCategories(JSON.parse(localStorage.getItem(CATEGORY_KEY)));}catch(e){return normalizeCategories(null);}}
+      let categories=readCategories();
+      function categoryList(){return normalizeCategories(categories);}
+      function fallbackCategory(){return categoryList().includes('自訂')?'自訂':categoryList()[0];}
+      function categoryFor(name){return categoryList().includes(name)?name:fallbackCategory();}
+      function refreshCategoryInputs(){
+        const select=document.getElementById('newPresetCatSelect'),prev=select.value;
+        select.replaceChildren(...categoryList().map(x=>new Option(x,x)));select.value=categoryFor(prev);
+        for(const [id,attr] of [['manualPresetCatPills','cat'],['shortcutTargetCatPills','targetCat']]){
+          const box=document.getElementById(id);box.replaceChildren();
+          for(const name of categoryList()){const b=document.createElement('button');b.type='button';b.className='cat-choice-pill';b.dataset[attr]=name;b.textContent=name;b.onclick=()=>{if(attr==='cat'){manualPresetCategory=name;syncManualPresetCatPills();}else{pendingShortcutCategory=name;box.querySelectorAll('button').forEach(el=>el.classList.toggle('active',el.dataset.targetCat===name));}};box.append(b);}
+        }
+      }
+      function commitCategories(next,from,to){
+        const updated=presets.map(p=>p.category===from?{...p,category:to}:p);
+        try{localStorage.setItem(CATEGORY_KEY,JSON.stringify(next));localStorage.setItem(STORAGE_KEYS.PRESETS,JSON.stringify(updated));}catch(e){try{localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));}catch(_){}showToast('分類儲存失敗');return false;}
+        categories=next;presets=updated;
+        if(activeCategory===from)activeCategory=to||'全部';
+        refreshCategoryInputs();renderCategoryManager();renderManagePresets();renderQuickLogModule();return true;
+      }
+      function renderCategoryManager(){
+        const box=document.getElementById('categoryManagerList');box.replaceChildren();
+        const list=categoryList();
+        list.forEach((name,i)=>{
+          const row=document.createElement('div');row.className='category-manager-row';
+          const label=document.createElement('span');label.textContent=name+' · '+presets.filter(p=>p.category===name).length+' 項';row.append(label);
+          const action=(txt,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.disabled=disabled;b.onclick=fn;row.append(b);};
+          const move=d=>{const next=[...list];[next[i],next[i+d]]=[next[i+d],next[i]];commitCategories(next);};
+          action('↑',()=>move(-1),i===0);action('↓',()=>move(1),i===list.length-1);
+          action('改名',()=>{const raw=prompt('新的分類名稱',name);if(raw===null)return;const value=raw.trim();if(value===name)return;if(!validCat(value)||list.includes(value)){showToast('分類名稱無效或重複');return;}commitCategories(list.map(x=>x===name?value:x),name,value);});
+          action('刪除',()=>{const next=list.filter(x=>x!==name);const panel=document.getElementById('categoryDeletePanel');panel.replaceChildren();panel.hidden=false;const title=document.createElement('p');title.textContent='刪除「'+name+'」，將其中食物移至：';panel.append(title);const select=document.createElement('select');select.className='clean-input';next.forEach(x=>select.add(new Option(x,x)));panel.append(select);const ok=document.createElement('button');ok.type='button';ok.className='secondary-btn';ok.textContent='確認移動並刪除';ok.onclick=()=>{if(commitCategories(next,name,select.value))panel.hidden=true;};panel.append(ok);const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';cancel.onclick=()=>panel.hidden=true;panel.append(cancel);},list.length===1);
+          box.append(row);
+        });
+      }
       let selectedDate = getTodayStr();
       let activeCategory = '常用';
       let activeMealOverride = '自動'; // '自動' | '早餐' | '午餐' | '晚餐' | '點心'
@@ -2261,12 +2307,12 @@
           if (!after) return p;
           const result = {...p};
           for (const field of ['name','category','cal','pro']) {
-            if (!before || before[field] !== after[field]) result[field] = after[field];
+            if (!before || before[field] !== after[field]) result[field] = field==='category'?categoryFor(after[field]):after[field];
           }
           return result;
         });
         for (const p of next.foods) {
-          if ((!old.has(p.id) || catalogState.version === 0) && !updated.some(x => x.id === p.id || x.name === p.name)) updated.push({...p,useCount:0});
+          if ((!old.has(p.id) || catalogState.version === 0) && !updated.some(x => x.id === p.id || x.name === p.name)) updated.push({...p,category:categoryFor(p.category),useCount:0});
         }
         localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(updated));
         presets = updated;
@@ -2635,7 +2681,7 @@
         });
 
         // 動態彙整分類膠囊列（保留固定順序 + 任何使用者自訂分類）
-        const dynamicCats = [...BASE_CATEGORIES];
+        const dynamicCats = ['常用','全部',...categoryList()];
         presets.forEach(p => {
           if (p.category && !dynamicCats.includes(p.category) && p.category !== '全部' && p.category !== '常用') {
             dynamicCats.push(p.category);
@@ -3108,7 +3154,7 @@
         const filter=document.getElementById('managePresetFilter'), search=document.getElementById('managePresetSearch');
         const selected=filter.value;
         filter.replaceChildren(new Option('全部分類',''));
-        [...new Set([...BASE_CATEGORIES,...presets.map(p=>p.category)])].filter(x=>x&&x!=='全部'&&x!=='常用').forEach(x=>filter.add(new Option(x,x)));
+        categoryList().forEach(x=>filter.add(new Option(x,x)));
         filter.value=[...filter.options].some(o=>o.value===selected)?selected:'';
         const visible=presets.filter(p=>(!filter.value||p.category===filter.value)&&p.name.toLowerCase().includes(search.value.trim().toLowerCase()));
         document.getElementById('managePresetCount').textContent='顯示 '+visible.length+' / '+presets.length+' 項快捷餐點';
@@ -3127,7 +3173,7 @@
             <button type="button" class="del-cross-btn" aria-label="移除項目">×</button>
           `;
           const categorySelect = row.querySelector('.preset-category-edit');
-          const categories = [...new Set([...BASE_CATEGORIES, ...presets.map(item => item.category)])].filter(cat => cat && cat !== '常用' && cat !== '全部');
+          const categories = categoryList();
           categories.forEach(cat => {
             const option = document.createElement('option');
             option.value = cat;
@@ -3181,6 +3227,7 @@
           pnt_settings: settings,
           pnt_presets: presets,
           foodCatalog: catalogState,
+          categories: categoryList(),
           weight: readWeight(),
           logs: allLogs
         };
@@ -3231,6 +3278,7 @@
               savePresets();
             }
 
+            categories=normalizeCategories(Array.isArray(parsed.categories)?parsed.categories:categories);localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));refreshCategoryInputs();renderCategoryManager();
             let restoredDays = 0;
             if (parsed.logs && typeof parsed.logs === 'object') {
               Object.keys(parsed.logs).forEach(k => {
@@ -3279,7 +3327,7 @@
         document.getElementById('saveAsPresetStateTag').textContent = '未開啟';
         document.getElementById('manualPresetCatWrap').style.display = 'none';
 
-        manualPresetCategory = (activeCategory !== '全部' && activeCategory !== '常用') ? activeCategory : '自訂';
+        refreshCategoryInputs();manualPresetCategory=categoryFor(activeCategory);
         syncManualPresetCatPills();
 
         document.getElementById('manualEntrySheet').classList.add('open');
@@ -3302,9 +3350,7 @@
 
       function openSaveShortcutModal(entry) {
         pendingShortcutEntry = entry;
-        pendingShortcutCategory = ['超商', '飲料', '星巴克', '速食', '便當', '自訂'].includes(entry.category)
-          ? entry.category
-          : '自訂';
+        refreshCategoryInputs();pendingShortcutCategory=categoryFor(entry.category);
 
         document.getElementById('shortcutPreviewCard').textContent =
           `${entry.name} · ${fmtNum(entry.cal)} kcal · ${fmtNum(entry.pro)}g 蛋白質`;
@@ -3621,7 +3667,7 @@
           let addedCount = 0;
           DEFAULT_PRESETS.forEach(def => {
             if (!existingNames.has(def.name)) {
-              presets.push({ ...def });
+              presets.push({ ...def,category:categoryFor(def.category) });
               addedCount++;
             }
           });
@@ -3654,9 +3700,11 @@
       }
 
       let activePage='record';
-      function switchPage(page,anchor){activePage=page;for(const p of ['record','analysis','food'])document.getElementById(p+'Page').hidden=p!==page;document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));document.getElementById('openManualSheetFab').hidden=page!=='record';document.querySelector('.date-stepper-group').hidden=page!=='record';document.getElementById('jumpTodayBtn').hidden=page!=='record';document.getElementById('pageHeaderTitle').hidden=page==='record';document.getElementById('pageHeaderTitle').textContent=page==='analysis'?'趨勢分析':'食物庫';if(page==='analysis'){if(!statsAnchor){statsAnchor=getTodayStr();statsMode='7';}renderStats();renderCalendarMatrix();renderWeight();}if(page==='food')renderManagePresets();if(anchor)document.getElementById(anchor).scrollIntoView({block:'start'});else window.scrollTo(0,0);}
+      function switchPage(page,anchor){activePage=page;for(const p of ['record','analysis','food'])document.getElementById(p+'Page').hidden=p!==page;document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));document.getElementById('openManualSheetFab').hidden=page!=='record';document.querySelector('.date-stepper-group').hidden=page!=='record';document.getElementById('jumpTodayBtn').hidden=page!=='record';document.getElementById('pageHeaderTitle').hidden=page==='record';document.getElementById('pageHeaderTitle').textContent=page==='analysis'?'趨勢分析':'食物庫';if(page==='analysis'){if(!statsAnchor){statsAnchor=getTodayStr();statsMode='7';}renderStats();renderCalendarMatrix();renderWeight();}if(page==='food'){refreshCategoryInputs();renderCategoryManager();renderManagePresets();}if(anchor)document.getElementById(anchor).scrollIntoView({block:'start'});else window.scrollTo(0,0);}
       // 啟動應用
       bindEvents();
+refreshCategoryInputs();
+document.getElementById('categoryAdd').onclick=()=>{const input=document.getElementById('categoryNewName'),name=input.value.trim(),list=categoryList();if(!validCat(name)||list.includes(name)){showToast('分類名稱無效或重複');return;}if(commitCategories([...list,name]))input.value='';};
       document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
       document.getElementById('weightOpen').onclick=openWeight;
       document.getElementById('weightClose').onclick=()=>{weightPending=false;weightAway=false;document.getElementById('weightSheet').classList.remove('open');};
