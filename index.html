@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v11.0.2 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.0.3 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1699,6 +1699,12 @@
 #weightGoalSettings[open] .grid-2-cols{margin-top:8px}
 .weight-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
 .weight-action-row button{min-width:0;width:100%;font-size:.76rem;padding:8px 5px;min-height:42px;height:auto;line-height:1.3;margin:0}
+ .quick-food-card{transition:transform .12s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease;touch-action:manipulation}
+.quick-food-card:active{transform:scale(.97)}
+.quick-food-card.quick-added{background-color:var(--accent-pro-soft,#dff5e8);border-color:#22a568;box-shadow:inset 0 0 0 1px #22a568}
+.quick-food-card.quick-added .quick-cat-tag{color:#fff;background:#187b49;border-color:#187b49;white-space:nowrap}
+[data-theme="dark"] .quick-food-card.quick-added{background-color:#183b30}
+@media(prefers-reduced-motion:reduce){.quick-food-card{transition:none}.quick-food-card:active{transform:none}}
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -2081,7 +2087,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.0.2</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.0.3</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2379,7 +2385,7 @@
           ? {portion:p,baseCal:a,basePro:b}
           : {portion:1,baseCal:Number(e.cal??e.kcal)||0,basePro:Number(e.pro??e.protein)||0};
       }
-      function addLogEntry({ name, category, cal, pro, meal, portion, baseCal, basePro }) {
+      function addLogEntry({ name, category, cal, pro, meal, portion, baseCal, basePro }, keepQuickGrid = false) {
         const logs = getLogsForDate(selectedDate);
         const resolvedMeal = (!meal || meal === '自動') ? detectMealByTime() : normalizeMealName(meal);
         const newEntry = {
@@ -2393,8 +2399,7 @@
           ...portionFields({cal,pro,portion,baseCal,basePro})
         };
         logs.unshift(newEntry);
-        saveLogsForDate(selectedDate, logs);
-        renderApp();
+        if(keepQuickGrid){localStorage.setItem(STORAGE_KEYS.LOG_PREFIX + selectedDate, JSON.stringify(logs));renderBentoDashboard();renderTimelineSection();}else{saveLogsForDate(selectedDate, logs);renderApp();}
         return newEntry;
       }
 
@@ -2719,20 +2724,36 @@
             </div>
           `;
 
-          card.addEventListener('click', () => {
-            // 累計常用點擊次數
-            item.useCount = (Number(item.useCount) || 0) + 1;
+          let feedbackTimer;
+          const tag=card.querySelector('.quick-cat-tag');
+          function clearFeedback(){clearTimeout(feedbackTimer);card.classList.remove('quick-added');tag.textContent=item.category;}
+          function addQuick(){
+            const date=selectedDate;
+            let added;
+            try{
+              added=addLogEntry({name:item.name,category:item.category,cal:item.cal,pro:item.pro,meal:activeMealOverride},true);
+            }catch(e){showToast('新增失敗，請檢查儲存空間及今日明細');return;}
+            item.useCount=(Number(item.useCount)||0)+1;
             savePresets();
-
-            const added = addLogEntry({
-              name: item.name,
-              category: item.category,
-              cal: item.cal,
-              pro: item.pro,
-              meal: activeMealOverride
+            clearTimeout(feedbackTimer);
+            card.classList.add('quick-added');
+            tag.textContent='✓ 已加入';
+            feedbackTimer=setTimeout(clearFeedback,850);
+            showToast('✓ 已加入 '+added.name+' · '+fmtNum(added.cal)+' kcal',()=>{
+              const logs=getLogsForDate(date),idx=logs.findIndex(e=>e.id===added.id);
+              if(idx<0){showToast('此筆紀錄已不存在');return;}
+              logs.splice(idx,1);
+              try{localStorage.setItem(STORAGE_KEYS.LOG_PREFIX+date,JSON.stringify(logs));}catch(e){showToast('復原失敗，請檢查儲存空間');return;}
+              const preset=presets.find(p=>p.id===item.id);
+              if(preset){preset.useCount=Math.max(0,(Number(preset.useCount)||0)-1);savePresets();}
+              clearFeedback();
+              if(selectedDate===date){renderBentoDashboard();renderTimelineSection();}
+              if(activePage==='analysis'){renderStats();renderCalendarMatrix();}
+              showToast('已復原新增：'+added.name);
             });
-            showToast(`已記錄[${added.meal}] ${added.name} (+${added.cal} kcal)`);
-          });
+          }
+          card.addEventListener('click',addQuick);
+          card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)addQuick();}});
           grid.appendChild(card);
         });
       }
@@ -3314,7 +3335,7 @@
           btn.textContent = '復原';
           btn.addEventListener('click', () => {
             area.innerHTML = '';
-            undoRemoveLogEntry();
+            if(typeof showUndo==='function')showUndo();else undoRemoveLogEntry();
           });
           banner.appendChild(btn);
         }
@@ -3322,8 +3343,8 @@
         area.appendChild(banner);
         toastTimeout = setTimeout(() => {
           if (area.contains(banner)) area.removeChild(banner);
-          if (showUndo) lastDeletedBackup = null;
-        }, showUndo ? 3600 : 2200);
+          if (showUndo === true) lastDeletedBackup = null;
+        }, typeof showUndo==='function'?3000:showUndo?3600:2200);
       }
 
       // ======================================================================
