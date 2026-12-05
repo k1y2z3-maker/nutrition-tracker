@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v11.1.1 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.1.2 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1724,6 +1724,10 @@
 .category-manager-row button,#categoryDeletePanel button{padding:7px 8px;background:var(--bg-subtle);border-radius:8px;font-size:.78rem;color:var(--ink-primary)}
 .category-manager-row button:disabled{opacity:.3}
 #categoryDeletePanel{padding:12px;background:var(--bg-subtle);border-radius:10px;display:flex;flex-direction:column;gap:8px}
+ 
+#foodPage .food-section-heading{font-size:1rem;font-weight:800;color:var(--ink-primary);margin:0;line-height:1.4}
+#foodPage .food-section-note{font-size:.78rem;color:var(--ink-secondary);margin:0;line-height:1.4}
+#foodPage .food-library-list{margin-top:12px}
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1924,12 +1928,12 @@
   </div></main><main id="foodPage" class="main-viewport" hidden><h2 class="module-title">食物庫</h2><details class="bento-surface" id="categoryManager"><summary>分類管理</summary><p class="stats-note">常用、全部為系統分類。歷史紀錄保留原分類。</p><div class="grid-2-cols"><input id="categoryNewName" class="clean-input" placeholder="新分類名稱"><button id="categoryAdd" class="secondary-btn" type="button">＋ 新增分類</button></div><div id="categoryManagerList"></div><div id="categoryDeletePanel" hidden></div></details><section class="bento-surface">      <!-- 新增與管理快捷菜單項目 -->
       <div class="setting-block">
         <div style="display: flex; align-items: center; justify-content: space-between;">
-          <span class="setting-block-title">快捷菜單管理</span>
+          <h3 class="food-section-heading">新增快捷品項</h3>
           <button type="button" id="restoreDefaultPresetsBtn" style="font-size: 0.74rem; font-weight: 700; color: var(--accent-cal);">＋ 補齊預設品項</button>
         </div>
         <div class="grid-2-cols">
           <input type="text" id="newPresetNameInput" class="clean-input" placeholder="新增品項名稱" />
-          <select id="newPresetCatSelect" class="clean-input">
+          <select id="newPresetCatSelect" class="clean-input" aria-label="新品項所屬分類">
             <option value="超商">超商</option>
             <option value="飲料">飲料</option>
             <option value="星巴克">星巴克</option>
@@ -1944,6 +1948,7 @@
           <input type="text" id="newPresetProInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="蛋白質 g" />
         </div>
         <button type="button" id="addNewPresetBtn" class="secondary-btn">＋ 加入快捷菜單</button>
+</div></section><section class="bento-surface food-library-list"><div class="setting-block"><h3 class="food-section-heading">既有食物管理</h3><p class="food-section-note">搜尋或篩選已建立的快捷品項</p>
         <div class="grid-2-cols"><input id="managePresetSearch" class="clean-input" placeholder="搜尋餐點名稱" aria-label="搜尋餐點名稱"><select id="managePresetFilter" class="clean-input" aria-label="篩選分類"><option value="">全部分類</option></select></div><div id="managePresetCount" class="stats-label"></div><div id="managePresetList" class="preset-scroll-box"></div>
       </div>
 
@@ -2106,7 +2111,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.1</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.2</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
