@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v11.1.3 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.1.4 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -609,9 +609,10 @@
     /* 水平可捲動分類膠囊 */
     .category-chips-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      overflow-x: auto;
+      overflow: visible;
       padding-bottom: 10px;
       margin-bottom: 4px;
       scrollbar-width: none;
@@ -1728,6 +1729,7 @@
 #foodPage .food-section-heading{font-size:1rem;font-weight:800;color:var(--ink-primary);margin:0;line-height:1.4}
 #foodPage .food-section-note{font-size:.78rem;color:var(--ink-secondary);margin:0;line-height:1.4}
 #foodPage .food-library-list{margin-top:12px}
+#categoryChipsBar .cat-pill-btn{max-width:100%;min-height:32px;height:auto;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -2111,7 +2113,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.3</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.4</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
