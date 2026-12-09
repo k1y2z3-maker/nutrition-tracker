@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="飲食追蹤" />
   <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
-  <title>Pure Nutrition Tracker v11.1.4 — 個人健康與飲食儀表板</title>
+  <title>Pure Nutrition Tracker v11.2.0 — 個人健康與飲食儀表板</title>
   <style>
     /* ==========================================================================
        1. Apple Health / iOS Design Tokens (低飽和中性色系統 · 淺色 / OLED 深色)
@@ -1730,6 +1730,13 @@
 #foodPage .food-section-note{font-size:.78rem;color:var(--ink-secondary);margin:0;line-height:1.4}
 #foodPage .food-library-list{margin-top:12px}
 #categoryChipsBar .cat-pill-btn{max-width:100%;min-height:32px;height:auto;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}
+ 
+.food-order-row{display:flex;align-items:center;gap:10px;font-size:.82rem}
+.food-order-row label{white-space:nowrap}
+.food-order-row select{flex:1;min-width:0}
+.food-move-controls{display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.food-move-controls button{min-width:30px;min-height:30px;background:var(--bg-card);border-radius:6px;color:var(--ink-primary)}
+.food-move-controls button:disabled{opacity:.3}
 </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png" />
@@ -1950,7 +1957,7 @@
           <input type="text" id="newPresetProInput" class="clean-input tabular" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="蛋白質 g" />
         </div>
         <button type="button" id="addNewPresetBtn" class="secondary-btn">＋ 加入快捷菜單</button>
-</div></section><section class="bento-surface food-library-list"><div class="setting-block"><h3 class="food-section-heading">既有食物管理</h3><p class="food-section-note">搜尋或篩選已建立的快捷品項</p>
+</div></section><section class="bento-surface food-library-list"><div class="setting-block"><h3 class="food-section-heading">既有食物管理</h3><p class="food-section-note">搜尋或篩選已建立的快捷品項</p><div class="food-order-row"><label for="foodOrderMode">清單排序</label><select id="foodOrderMode" class="clean-input"><option value="name">名稱自動排序</option><option value="manual">手動排序</option></select></div><p id="foodOrderHint" class="food-section-note" hidden>選擇單一分類並清空搜尋，即可用 ↑ ↓ 調整品項順序。</p>
         <div class="grid-2-cols"><input id="managePresetSearch" class="clean-input" placeholder="搜尋餐點名稱" aria-label="搜尋餐點名稱"><select id="managePresetFilter" class="clean-input" aria-label="篩選分類"><option value="">全部分類</option></select></div><div id="managePresetCount" class="stats-label"></div><div id="managePresetList" class="preset-scroll-box"></div>
       </div>
 
@@ -2113,7 +2120,7 @@
           <button type="button" id="importBackupBtn" class="secondary-btn">📥 匯入 JSON 還原</button>
           <input type="file" id="importBackupFile" accept=".json,application/json" style="display: none;" />
         </div>
-        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.1.4</div>
+        <div id="appVersionInfo" style="font-size:0.75rem;color:var(--ink-secondary);margin-top:10px;">App V11.2.0</div>
         <div class="backup-hint-box">
           資料皆安全儲存於此裝置本機空間。刪除主畫面書籤或更換手機前，請先匯出 JSON 備份。
         </div>
@@ -2189,6 +2196,27 @@
       function normalizeCategories(raw){return [...new Set([...(Array.isArray(raw)?raw:BASE_CATEGORIES.slice(2)),...presets.map(p=>p.category)].filter(validCat).map(x=>x.trim()))];}
       function readCategories(){try{return normalizeCategories(JSON.parse(localStorage.getItem(CATEGORY_KEY)));}catch(e){return normalizeCategories(null);}}
       let categories=readCategories();
+      const FOOD_ORDER_KEY='pnt_food_order_v1';
+      let foodOrderMode='name';
+      try{if(localStorage.getItem(FOOD_ORDER_KEY)==='manual')foodOrderMode='manual';}catch(e){}
+      const foodNameCollator=new Intl.Collator('zh-Hant-TW',{numeric:true,sensitivity:'base'});
+      function orderFoods(items,mode=foodOrderMode){
+        const cats=categoryList();
+        return [...items].sort((a,b)=>cats.indexOf(a.category)-cats.indexOf(b.category)||(mode==='manual'?0:foodNameCollator.compare(a.name.normalize('NFKC').replace(/\s+/g,''),b.name.normalize('NFKC').replace(/\s+/g,''))));
+      }
+      function changeFoodOrder(mode){
+        if(mode===foodOrderMode)return;
+        const next=mode==='manual'?orderFoods(presets,'name'):presets;
+        try{localStorage.setItem(FOOD_ORDER_KEY,mode);if(mode==='manual')localStorage.setItem(STORAGE_KEYS.PRESETS,JSON.stringify(next));}catch(e){try{localStorage.setItem(FOOD_ORDER_KEY,foodOrderMode);}catch(_){}showToast('排序設定儲存失敗');renderManagePresets();return;}
+        presets=next;foodOrderMode=mode;renderManagePresets();renderQuickLogModule();
+      }
+      function moveFood(p,delta){
+        const same=presets.filter(x=>x.category===p.category),i=same.indexOf(p),other=same[i+delta];
+        if(!other)return;
+        const next=[...presets],a=next.indexOf(p),b=next.indexOf(other);[next[a],next[b]]=[next[b],next[a]];
+        try{localStorage.setItem(STORAGE_KEYS.PRESETS,JSON.stringify(next));}catch(e){showToast('排序儲存失敗');return;}
+        presets=next;renderManagePresets();renderQuickLogModule();
+      }
       function categoryList(){return normalizeCategories(categories);}
       function fallbackCategory(){return categoryList().includes('自訂')?'自訂':categoryList()[0];}
       function categoryFor(name){return categoryList().includes(name)?name:fallbackCategory();}
@@ -2742,6 +2770,7 @@
           filtered = presets.filter(p => p.category === activeCategory);
         }
 
+        if(keyword.length>0||activeCategory!=='常用')filtered=orderFoods(filtered);
         // 2 欄 Bento 快捷食物卡片渲染（超過 12 項且未搜尋時預設摺疊）
         const grid = document.getElementById('bentoFoodGrid');
         const expandBtn = document.getElementById('toggleExpandPresetsBtn');
@@ -3168,7 +3197,10 @@
         filter.replaceChildren(new Option('全部分類',''));
         categoryList().forEach(x=>filter.add(new Option(x,x)));
         filter.value=[...filter.options].some(o=>o.value===selected)?selected:'';
-        const visible=presets.filter(p=>(!filter.value||p.category===filter.value)&&p.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+        const mode=document.getElementById('foodOrderMode');mode.value=foodOrderMode;mode.onchange=()=>changeFoodOrder(mode.value);
+        document.getElementById('foodOrderHint').hidden=foodOrderMode!=='manual';
+        const visible=orderFoods(presets.filter(p=>(!filter.value||p.category===filter.value)&&p.name.toLowerCase().includes(search.value.trim().toLowerCase())));
+        const canMove=foodOrderMode==='manual'&&!!filter.value&&!search.value.trim();
         document.getElementById('managePresetCount').textContent='顯示 '+visible.length+' / '+presets.length+' 項快捷餐點';
         search.oninput=renderManagePresets;
         filter.onchange=renderManagePresets;
@@ -3216,6 +3248,12 @@
             renderQuickLogModule();
             showToast(`已移除「${p.name}」`);
           });
+          if(canMove){
+            const wrap=document.createElement('div');wrap.className='food-move-controls';
+            const i=visible.indexOf(p);
+            for(const [d,label] of [[-1,'↑'],[1,'↓']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',p.name+(d<0?'上移':'下移'));b.disabled=d<0?i===0:i===visible.length-1;b.onclick=()=>moveFood(p,d);wrap.append(b);}
+            row.prepend(wrap);
+          }
           box.appendChild(row);
           box.appendChild(editor);
         });
@@ -3240,6 +3278,7 @@
           pnt_presets: presets,
           foodCatalog: catalogState,
           categories: categoryList(),
+          foodOrderMode,
           weight: readWeight(),
           logs: allLogs
         };
@@ -3291,6 +3330,7 @@
             }
 
             categories=normalizeCategories(Array.isArray(parsed.categories)?parsed.categories:categories);localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));refreshCategoryInputs();renderCategoryManager();
+            foodOrderMode=parsed.foodOrderMode==='manual'?'manual':'name';localStorage.setItem(FOOD_ORDER_KEY,foodOrderMode);
             let restoredDays = 0;
             if (parsed.logs && typeof parsed.logs === 'object') {
               Object.keys(parsed.logs).forEach(k => {
